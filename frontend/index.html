@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Multi-Modal Evidence Review Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <span class="logo-icon">🔍</span>
+        <span class="logo-text">ClaimReview AI</span>
+      </div>
+      <nav>
+        <a class="nav-link active" onclick="showTab('dashboard')">📊 Dashboard</a>
+        <a class="nav-link" onclick="showTab('analyze')">🔬 Analyze Claim</a>
+        <a class="nav-link" onclick="showTab('batch')">📁 Batch Upload</a>
+        <a class="nav-link" onclick="showTab('results')">📋 Results</a>
+      </nav>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+
+      <!-- Dashboard Tab -->
+      <div id="tab-dashboard" class="tab active">
+        <div class="page-header">
+          <h1>Dashboard Overview</h1>
+          <p>Summary of all processed damage claims</p>
+        </div>
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-number" id="stat-total">—</div>
+            <div class="stat-label">Total Claims</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-number" id="stat-supported">—</div>
+            <div class="stat-label">Supported</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-number" id="stat-contradicted">—</div>
+            <div class="stat-label">Contradicted</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-number" id="stat-pending">—</div>
+            <div class="stat-label">Not Enough Info</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-number" id="stat-flagged">—</div>
+            <div class="stat-label">Flagged Claims</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3>Claims by Object Type</h3>
+            <div class="bar-chart" id="chart-object"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Claims by Severity</h3>
+            <div class="bar-chart" id="chart-severity"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="loadStats()">🔄 Refresh Stats</button>
+      </div>
+
+      <!-- Analyze Tab -->
+      <div id="tab-analyze" class="tab">
+        <div class="page-header">
+          <h1>Analyze a Claim</h1>
+          <p>Submit a single claim for AI-powered evidence review</p>
+        </div>
+        <div class="form-card">
+          <div class="form-group">
+            <label>User ID</label>
+            <input type="text" id="inp-userid" placeholder="e.g. user_001" />
+          </div>
+          <div class="form-group">
+            <label>Claim Object</label>
+            <select id="inp-object">
+              <option value="car">Car</option>
+              <option value="laptop">Laptop</option>
+              <option value="package">Package</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Claim Conversation</label>
+            <textarea id="inp-claim" rows="5"
+              placeholder="Customer: My car rear bumper has a dent. | Support: When did this happen? | Customer: Yesterday in the parking lot."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Upload Image (optional)</label>
+            <input type="file" id="inp-image" accept="image/*" />
+            <div id="img-preview"></div>
+          </div>
+          <button class="btn btn-primary" onclick="analyzeClaim()">🔍 Analyze Claim</button>
+          <div id="analyze-loading" class="loading hidden">Analyzing with AI...</div>
+          <div id="analyze-result"></div>
+        </div>
+      </div>
+
+      <!-- Batch Tab -->
+      <div id="tab-batch" class="tab">
+        <div class="page-header">
+          <h1>Batch Upload</h1>
+          <p>Upload claims.csv to process all claims at once</p>
+        </div>
+        <div class="form-card">
+          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('batch-file').click()">
+            <div class="drop-icon">📁</div>
+            <p>Click or drag & drop your <strong>claims.csv</strong> here</p>
+            <input type="file" id="batch-file" accept=".csv" hidden onchange="handleFileSelect(this)" />
+          </div>
+          <div id="batch-info" class="hidden"></div>
+          <button class="btn btn-primary hidden" id="batch-btn" onclick="runBatch()">🚀 Run Batch Analysis</button>
+          <div id="batch-loading" class="loading hidden">Processing all claims... this may take a minute.</div>
+          <div id="batch-result"></div>
+        </div>
+      </div>
+
+      <!-- Results Tab -->
+      <div id="tab-results" class="tab">
+        <div class="page-header">
+          <h1>Results Table</h1>
+          <p>All processed claims from output.csv</p>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="search-box" placeholder="🔍 Search by user ID or status..." oninput="filterTable()" />
+          <select id="filter-status" onchange="filterTable()">
+            <option value="">All Statuses</option>
+            <option value="supported">Supported</option>
+            <option value="contradicted">Contradicted</option>
+            <option value="not_enough_information">Not Enough Info</option>
+          </select>
+          <select id="filter-object" onchange="filterTable()">
+            <option value="">All Objects</option>
+            <option value="car">Car</option>
+            <option value="laptop">Laptop</option>
+            <option value="package">Package</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table id="results-table">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Object</th>
+                <th>Issue Type</th>
+                <th>Part</th>
+                <th>Status</th>
+                <th>Severity</th>
+                <th>Risk Flags</th>
+                <th>Valid Image</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-secondary" onclick="loadResults()">📥 Load Results</button>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
